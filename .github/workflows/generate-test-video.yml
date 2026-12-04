@@ -1,0 +1,23 @@
+name: Generate Test Video
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/generate-test-video.yml'
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          mkdir -p videos
+          ffmpeg -y -f lavfi -i color=c=navy:s=720x1280:r=30 -f lavfi -i anullsrc=r=48000:cl=stereo -t 6 -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart videos/connection-test.mp4
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add videos/connection-test.mp4
+          git diff --cached --quiet || git commit -m "Generate original connection test MP4"
+          git push
