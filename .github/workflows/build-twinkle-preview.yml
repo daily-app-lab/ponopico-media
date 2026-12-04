@@ -1,0 +1,25 @@
+name: Build Twinkle Preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-twinkle-preview.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          curl -fL --retry 3 -A 'PONOPICO media production/1.0' 'https://upload.wikimedia.org/wikipedia/commons/4/4f/Twinkle_Twinkle_Little_Star_-_sung_with_full_lyrics.ogg' -o singing.ogg
+          curl -fL --retry 3 'https://v3b.fal.media/files/b/0ab5070e/MX8kLUc3rBIF1dgOOlZ-3_minimax-h3.mp4' -o animation.mp4
+          mkdir -p videos
+          ffmpeg -y -stream_loop -1 -i animation.mp4 -i singing.ogg -map 0:v:0 -map 1:a:0 -vf "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1" -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 160k -t 30 -movflags +faststart videos/twinkle-preview.mp4
+          ffprobe -v error -show_entries format=duration,size videos/twinkle-preview.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twinkle-preview
+          path: videos/twinkle-preview.mp4
